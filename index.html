@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,nosnippet,noimageindex">
+  <meta name="googlebot" content="noindex,nofollow,nosnippet,noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <title>语义建图与自主导航</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#top">项目展示</a><nav aria-label="页面导航"><a href="#mapping">定位与建图</a><a href="#navigation">实机导航</a><a href="#simulation">仿真验证</a></nav></header>
+  <main id="top">
+    <section class="intro">
+      <p class="eyebrow">机器人导航 · 2025.09—2026.01</p>
+      <h1>语义建图与<br>自主导航系统</h1>
+      <p class="lead">从真实场景采集与视觉惯性定位，到语义地图、物体目标检索和机器人导航执行。</p>
+      <p class="tech">Gemini 336L / VINS-Mono / HOV-SG / iPlanner / NavDP / ROS</p>
+      <a class="jump" href="#navigation">查看实机演示 <span aria-hidden="true">↓</span></a>
+    </section>
+
+    <figure class="hero-figure"><a href="target-route.png" target="_blank" rel="noopener"><img src="target-route.png" alt="室内三维点云中显示从起点到大屏幕目标的导航路径" width="1900" height="1000" fetchpriority="high"></a><figcaption><span>语义目标与导航路径</span><span>点云中的目标定位及路径可视化 · 点击图片查看原图</span></figcaption></figure>
+
+    <section id="mapping" class="chapter">
+      <div class="section-head"><span class="index">01</span><div><h2>定位与三维语义建图</h2><p>将自采 RGB-D 数据和视觉惯性位姿，组织为可查询、可用于规划的场景表示。</p></div></div>
+      <figure class="point-cloud-video"><video controls playsinline preload="metadata" poster="point-cloud-preview.png" aria-label="三维点云展示视频"><source src="point-cloud.mp4" type="video/mp4">浏览器不支持视频，请<a href="point-cloud.mp4">打开点云视频</a>。</video><figcaption><b>Point Cloud · 三维点云展示</b><span>项目汇报中的点云可视化录屏</span></figcaption></figure>
+      <ol class="pipeline"><li><b>采集与定位</b><span>Gemini 336L 采集图像与 IMU，VINS-Mono 输出运动轨迹。</span></li><li><b>语义建图</b><span>复现 SAM / CLIP 特征提取、二维到三维投影与跨帧融合。</span></li><li><b>场景适配</b><span>接入自采数据，统一点云和位姿坐标系，调整单层分层与障碍物高度配置。</span></li><li><b>检索与规划</b><span>查询物体目标，结合拓扑图和 Voronoi 图生成导航 waypoints。</span></li></ol>
+      <div class="image-pair"><figure><a href="vins-trajectory.jpeg" target="_blank" rel="noopener"><img src="vins-trajectory.jpeg" alt="VINS-Mono 估计的平面轨迹与高度变化曲线" loading="lazy"></a><figcaption><b>视觉惯性轨迹</b><span>平面运动轨迹与高度变化的调试可视化。</span></figcaption></figure><figure><a href="hierarchical-scene-graph.png" target="_blank" rel="noopener"><img src="hierarchical-scene-graph.png" alt="包含点云和楼层、房间、物体关联节点的层级场景图" loading="lazy"></a><figcaption><b>层级场景图</b><span>以楼层、房间、物体组织几何与语义信息。</span></figcaption></figure></div>
+      <div class="project-note"><h3>定位初始化中的实际问题</h3><p>针对相机—IMU 外参未知时的初始化失败与漂移，筛选轨迹无明显漂移的外参估计结果，复用于带初值在线优化；在新场景采集的 bag 上，首次运行成功输出轨迹。</p></div>
+      <div class="image-pair route-pair"><figure><a href="global-route.png" target="_blank" rel="noopener"><img src="global-route.png" alt="三维室内点云中的全局目标路径" loading="lazy"></a><figcaption><b>目标路径生成</b><span>将物体目标位置关联到导航路径。</span></figcaption></figure><figure><a href="floor-route.png" target="_blank" rel="noopener"><img src="floor-route.png" alt="俯视点云地图与跨房间路径可视化" loading="lazy"></a><figcaption><b>地图中的可行路径</b><span>结合场景几何和导航图进行路径可视化。</span></figcaption></figure></div>
+      <div class="measurement"><p>自采场景查询实测</p><dl><div><dt>点云规模</dt><dd>约 200 万点</dd></div><div><dt>单次查询</dt><dd>2–3 秒</dd></div><div><dt>测试显卡</dt><dd>RTX 4090</dd></div></dl><small>查询时间包含语言模型 API 等待，GPU 显存约 4.5 GB；为单场景实测记录。</small></div>
+    </section>
+
+    <section id="navigation" class="chapter">
+      <div class="section-head"><span class="index">02</span><div><h2>Agilex Cobot Magic 实机演示</h2><p>展示不同物体目标的导航过程，以及静态、动态障碍物场景下的运行情况。</p></div></div>
+      <div class="video-grid three"><figure><video controls playsinline preload="metadata" aria-label="大屏幕目标导航实机演示"><source src="navigation-display.mp4" type="video/mp4">浏览器不支持视频，请<a href="navigation-display.mp4">打开视频</a>。</video><figcaption><b>大屏幕</b><span>物体目标导航 · 实机</span></figcaption></figure><figure><video controls playsinline preload="metadata" aria-label="机械臂目标导航实机演示"><source src="navigation-arm.mp4" type="video/mp4"></video><figcaption><b>Franka 机械臂</b><span>物体目标导航 · 实机</span></figcaption></figure><figure><video controls playsinline preload="metadata" aria-label="黑色3D打印机目标导航实机演示"><source src="navigation-printer.mp4" type="video/mp4"></video><figcaption><b>黑色 3D 打印机</b><span>物体目标导航 · 实机</span></figcaption></figure></div>
+      <div class="video-grid"><figure><video controls playsinline preload="metadata" aria-label="静态障碍物场景实机演示"><source src="avoidance-static.mp4" type="video/mp4"></video><figcaption><b>静态障碍物</b><span>实验室场景 · 实机</span></figcaption></figure><figure><video controls playsinline preload="metadata" aria-label="动态障碍物场景实机演示"><source src="avoidance-dynamic.mp4" type="video/mp4"></video><figcaption><b>动态障碍物</b><span>实验室场景 · 实机</span></figcaption></figure></div>
+      <div class="project-note"><h3>局部规划器的适配</h3><p>针对高位相机视角下 iPlanner 生成穿障轨迹的问题，更换为训练覆盖多种相机高度与视角、具备 RGB-D 融合和候选轨迹筛选能力的 NavDP，验证了障碍物绕行。</p><p class="muted">以上视频记录项目运行效果，不作为两种规划器的受控对比实验。</p></div>
+    </section>
+
+    <section id="simulation" class="chapter">
+      <div class="section-head"><span class="index">03</span><div><h2>RViz 仿真与可视化验证</h2><p>以下为虚拟机器人、路径与障碍物的可视化，用于检查导航流程，与上方实机视频分开展示。</p></div></div>
+      <figure class="wide-figure"><a href="rviz-robot.png" target="_blank" rel="noopener"><img src="rviz-robot.png" alt="RViz 中加载机器人模型与场景点云的仿真验证界面" loading="lazy"></a><figcaption><b>机器人模型与场景点云</b><span>RViz 仿真 / 可视化界面</span></figcaption></figure>
+      <div class="image-pair"><figure><a href="rviz-static.png" target="_blank" rel="noopener"><img src="rviz-static.png" alt="RViz 中静态障碍物和导航路径的可视化" loading="lazy"></a><figcaption><b>静态障碍物验证</b><span>RViz 仿真 / 可视化</span></figcaption></figure><figure><a href="rviz-dynamic.png" target="_blank" rel="noopener"><img src="rviz-dynamic.png" alt="RViz 中动态障碍物与路径节点的可视化" loading="lazy"></a><figcaption><b>动态障碍物验证</b><span>RViz 仿真 / 可视化</span></figcaption></figure></div>
+    </section>
+  </main>
+  <footer><p>机器人语义建图与自主导航</p><p>相关开源方法：<a href="https://github.com/HKUST-Aerial-Robotics/VINS-Mono" target="_blank" rel="noopener noreferrer nofollow">VINS-Mono</a> / <a href="https://github.com/hovsg/HOV-SG" target="_blank" rel="noopener noreferrer nofollow">HOV-SG</a> / <a href="https://github.com/InternRobotics/NavDP" target="_blank" rel="noopener noreferrer nofollow">NavDP</a></p></footer>
+  <script src="site.js" defer></script>
+</body>
+</html>
