@@ -7,16 +7,16 @@
   <meta name="googlebot" content="noindex,nofollow,nosnippet,noimageindex">
   <meta name="referrer" content="no-referrer">
   <title>语义建图与自主导航</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=loop1">
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#top">项目展示</a><nav aria-label="页面导航"><a href="#mapping">定位与建图</a><a href="#navigation">实机导航</a><a href="#simulation">仿真验证</a></nav></header>
+  <header class="topbar"><a class="brand" href="#top">项目展示</a><nav aria-label="页面导航"><a href="#mapping">定位与建图</a><a href="#loop-closure">回环实验</a><a href="#navigation">实机导航</a><a href="#simulation">仿真验证</a></nav></header>
   <main id="top">
     <section class="intro">
       <p class="eyebrow">机器人导航 · 2025.09—2026.01</p>
       <h1>语义建图与<br>自主导航系统</h1>
       <p class="lead">从真实场景采集与视觉惯性定位，到语义地图、物体目标检索和机器人导航执行。</p>
-      <p class="tech">Gemini 336L / VINS-Mono / HOV-SG / iPlanner / NavDP / ROS</p>
+      <p class="tech">Gemini 336L / VINS-Mono / SuperPoint + LightGlue / HOV-SG / iPlanner / NavDP / ROS</p>
       <a class="jump" href="#navigation">查看实机演示 <span aria-hidden="true">↓</span></a>
     </section>
 
@@ -32,15 +32,46 @@
       <div class="measurement"><p>自采场景查询实测</p><dl><div><dt>点云规模</dt><dd>约 200 万点</dd></div><div><dt>单次查询</dt><dd>2–3 秒</dd></div><div><dt>测试显卡</dt><dd>RTX 4090</dd></div></dl><small>查询时间包含语言模型 API 等待，GPU 显存约 4.5 GB；为单场景实测记录。</small></div>
     </section>
 
+    <section id="loop-closure" class="chapter" aria-labelledby="loop-title">
+      <div class="section-head"><span class="index">02</span><div>
+        <h2 id="loop-title">视觉回环检测与离线轨迹优化</h2>
+        <p>机器人回到起点附近时，VINS-Mono 输出的轨迹首尾仍相距 77.3 cm。为分析首尾偏差的来源，固定 DBoW2 检索结果和当前帧三维点，更换局部特征匹配方法，用相同的 PnP RANSAC 与相对位姿条件验证回环。</p>
+      </div></div>
+      <div class="loop-plots">
+        <div class="loop-plot">
+          <h3>通过几何验证的候选帧对</h3>
+          <p>在同一批 55 对候选帧上离线复算</p>
+          <div class="loop-bar"><span>BRIEF + 汉明距离</span><b>1 / 55</b><i style="--value:1.8182%"></i></div>
+          <div class="loop-bar"><span>BRIEF + 双向匹配</span><b>2 / 55</b><i style="--value:3.6364%"></i></div>
+          <div class="loop-bar selected"><span>SuperPoint + LightGlue</span><b>43 / 55</b><i style="--value:78.1818%"></i></div>
+        </div>
+        <div class="loop-plot">
+          <h3>轨迹首尾三维距离</h3>
+          <p>在同一段室内闭环轨迹上对齐起止时刻</p>
+          <div class="loop-bar"><span>VINS-Mono 原版回环轨迹</span><b>77.30 cm</b><i style="--value:96.625%"></i></div>
+          <div class="loop-bar"><span>BRIEF + 离线优化</span><b>33.13 cm</b><i style="--value:41.4125%"></i></div>
+          <div class="loop-bar selected"><span>SuperPoint + LightGlue + 离线优化</span><b>24.28 cm</b><i style="--value:30.35%"></i></div>
+        </div>
+      </div>
+      <p class="loop-finding">在相同的离线优化设置下，更换匹配方法后，轨迹首尾距离进一步缩短了 <strong>8.85 cm</strong>。</p>
+      <details class="loop-details">
+        <summary>查看帧对匹配案例与评估方法</summary>
+        <p><b>匹配案例</b>　对第 2480 帧与第 536 帧，BRIEF 的 56 组匹配中有 25 组 PnP 内点，未达到至少 26 组的要求。SuperPoint + LightGlue 得到 49 组匹配，其中 45 组为内点，通过回环验证。</p>
+        <p><b>控制变量</b>　用 RGB 多帧跟踪与已有视觉惯性轨迹离线三角化，重建当前帧三维点。在原跟踪位置采样 SuperPoint 描述子，在历史帧检测关键点，再用 LightGlue 匹配。通过数来自离线复算，原始在线运行的入图数量未知。</p>
+        <p><b>轨迹评估</b>　排除用于独立评估的帧后，保留 46 对候选。BRIEF 与 SuperPoint + LightGlue 分别提供 1 条和 36 条回环约束。两组均从同一条未校正轨迹出发，使用相同的离线优化器。三条轨迹统一取第 401 帧和第 2735 帧，计算两位置的三维欧氏距离。</p>
+        <p>本实验只衡量这段数据的首尾闭合程度。缺少全程真值轨迹，无法据此推断全程定位精度。</p>
+      </details>
+    </section>
+
     <section id="navigation" class="chapter">
-      <div class="section-head"><span class="index">02</span><div><h2>Agilex Cobot Magic 实机演示</h2><p>展示不同物体目标的导航过程，以及静态、动态障碍物场景下的运行情况。</p></div></div>
+      <div class="section-head"><span class="index">03</span><div><h2>Agilex Cobot Magic 实机演示</h2><p>展示不同物体目标的导航过程，以及静态、动态障碍物场景下的运行情况。</p></div></div>
       <div class="video-grid three"><figure><video controls playsinline preload="metadata" aria-label="大屏幕目标导航实机演示"><source src="navigation-display.mp4" type="video/mp4">浏览器不支持视频，请<a href="navigation-display.mp4">打开视频</a>。</video><figcaption><b>大屏幕</b><span>物体目标导航 · 实机</span></figcaption></figure><figure><video controls playsinline preload="metadata" aria-label="机械臂目标导航实机演示"><source src="navigation-arm.mp4" type="video/mp4"></video><figcaption><b>Franka 机械臂</b><span>物体目标导航 · 实机</span></figcaption></figure><figure><video controls playsinline preload="metadata" aria-label="黑色3D打印机目标导航实机演示"><source src="navigation-printer.mp4" type="video/mp4"></video><figcaption><b>黑色 3D 打印机</b><span>物体目标导航 · 实机</span></figcaption></figure></div>
       <div class="video-grid"><figure><video controls playsinline preload="metadata" aria-label="静态障碍物场景实机演示"><source src="avoidance-static.mp4" type="video/mp4"></video><figcaption><b>静态障碍物</b><span>实验室场景 · 实机</span></figcaption></figure><figure><video controls playsinline preload="metadata" aria-label="动态障碍物场景实机演示"><source src="avoidance-dynamic.mp4" type="video/mp4"></video><figcaption><b>动态障碍物</b><span>实验室场景 · 实机</span></figcaption></figure></div>
       <div class="project-note"><h3>局部规划器的适配</h3><p>针对高位相机视角下 iPlanner 生成穿障轨迹的问题，更换为训练覆盖多种相机高度与视角、具备 RGB-D 融合和候选轨迹筛选能力的 NavDP，验证了障碍物绕行。</p><p class="muted">以上视频记录项目运行效果，不作为两种规划器的受控对比实验。</p></div>
     </section>
 
     <section id="simulation" class="chapter">
-      <div class="section-head"><span class="index">03</span><div><h2>RViz 仿真与可视化验证</h2><p>以下为虚拟机器人、路径与障碍物的可视化，用于检查导航流程，与上方实机视频分开展示。</p></div></div>
+      <div class="section-head"><span class="index">04</span><div><h2>RViz 仿真与可视化验证</h2><p>以下为虚拟机器人、路径与障碍物的可视化，用于检查导航流程，与上方实机视频分开展示。</p></div></div>
       <figure class="wide-figure"><a href="rviz-robot.png" target="_blank" rel="noopener"><img src="rviz-robot.png" alt="RViz 中加载机器人模型与场景点云的仿真验证界面" loading="lazy"></a><figcaption><b>机器人模型与场景点云</b><span>RViz 仿真 / 可视化界面</span></figcaption></figure>
       <div class="image-pair"><figure><a href="rviz-static.png" target="_blank" rel="noopener"><img src="rviz-static.png" alt="RViz 中静态障碍物和导航路径的可视化" loading="lazy"></a><figcaption><b>静态障碍物验证</b><span>RViz 仿真 / 可视化</span></figcaption></figure><figure><a href="rviz-dynamic.png" target="_blank" rel="noopener"><img src="rviz-dynamic.png" alt="RViz 中动态障碍物与路径节点的可视化" loading="lazy"></a><figcaption><b>动态障碍物验证</b><span>RViz 仿真 / 可视化</span></figcaption></figure></div>
     </section>
